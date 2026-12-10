@@ -1,44 +1,64 @@
-name: Build iOS IPA
+name: CallBlocker
+options:
+  bundleIdPrefix: com.jixi
+  deploymentTarget:
+    iOS: "15.0"
 
-on:
-  workflow_dispatch:
-  push:
-    branches: [ main ]
+targets:
+  CallBlocker:
+    type: application
+    platform: iOS
+    sources:
+      - path: CallBlocker
+        excludes:
+          - "Info.plist"
+          - "CallBlocker.entitlements"
+      - path: CallBlocker/PhoneFilter.swift
+        targetMembership:
+          - CallBlocker
+          - CallBlockerExtension
+    info:
+      path: CallBlocker/Info.plist
+      properties:
+        CFBundleDisplayName: CallBlocker
+        CFBundleIdentifier: com.jixi.callblocker
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jixi.callblocker
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_ENTITLEMENTS: CallBlocker/CallBlocker.entitlements
+    dependencies:
+      - target: CallBlockerExtension
 
-jobs:
-  build:
-    runs-on: macos-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode Project
-        run: |
-          ls -la
-          xcodegen generate --spec project.yml
-          ls -la CallBlocker.xcodeproj
-
-      - name: Build Unsigned IPA
-        run: |
-          xcodebuild -project CallBlocker.xcodeproj \
-            -scheme CallBlocker \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO
-
-          mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/CallBlocker.app Payload/
-          zip -r CallBlocker.ipa Payload
-
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
-        with:
-          name: CallBlocker-ipa
-          path: CallBlocker.ipa
+  CallBlockerExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: CallBlockerExtension
+        excludes:
+          - "Info.plist"
+          - "CallBlockerExtension.entitlements"
+      - path: CallBlocker/PhoneFilter.swift
+        targetMembership:
+          - CallBlocker
+          - CallBlockerExtension
+    info:
+      path: CallBlockerExtension/Info.plist
+      properties:
+        CFBundleDisplayName: CallBlockerExtension
+        CFBundleIdentifier: com.jixi.callblocker.CallBlockerExtension
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.callkit.call-directory
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).CallDirectoryHandler
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jixi.callblocker.CallBlockerExtension
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_ENTITLEMENTS: CallBlockerExtension/CallBlockerExtension.entitlements
