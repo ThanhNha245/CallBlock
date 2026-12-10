@@ -166,22 +166,28 @@ jobs:
       - name: Build and Capture Simulator Screenshot
         run: |
           set -e
-          SIM_DEVICE="iPhone 17"
+          SIM_UDID=$(xcrun simctl list devices available | grep -E "iPhone 17 \(" | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+          if [ -z "$SIM_UDID" ]; then
+            SIM_UDID=$(xcrun simctl list devices available | grep -E "iPhone " | head -n 1 | sed -E 's/.*\(([0-9A-F-]+)\).*/\1/')
+          fi
+          echo "Using Simulator UDID: ${SIM_UDID}"
+
+          xcrun simctl boot "${SIM_UDID}" || true
+          xcrun simctl bootstatus "${SIM_UDID}" -b
+
           xcodebuild -project CallBlocker.xcodeproj \
             -scheme CallBlocker \
             -sdk iphonesimulator \
-            -destination "platform=iOS Simulator,name=${SIM_DEVICE},OS=26.5" \
+            -destination "platform=iOS Simulator,id=${SIM_UDID}" \
             -derivedDataPath build-sim \
             CODE_SIGNING_ALLOWED=NO \
             build
 
-          xcrun simctl boot "${SIM_DEVICE}" || true
-          xcrun simctl bootstatus "${SIM_DEVICE}" -b
           APP_PATH=$(find build-sim/Build/Products -name "CallBlocker.app" -type d | head -n 1)
-          xcrun simctl install booted "${APP_PATH}"
-          xcrun simctl launch booted com.jixi.callblocker
+          xcrun simctl install "${SIM_UDID}" "${APP_PATH}"
+          xcrun simctl launch "${SIM_UDID}" com.jixi.callblocker
           sleep 2
-          xcrun simctl io booted screenshot screenshot.png
+          xcrun simctl io "${SIM_UDID}" screenshot screenshot.png
 
       - name: Upload Simulator Screenshot
         uses: actions/upload-artifact@v4
