@@ -1,23 +1,74 @@
-set -e
-mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
-cp icon-source.png CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.webp
-sips -z 1024 1024 CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.webp
+- name: Prepare AppIcon Asset Catalog
+        run: |
+          set -e
+          mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
 
-cat << 'EOF' > CallBlocker/Assets.xcassets/AppIcon.appiconset/Contents.json
-{
-  "images" : [
-    {
-      "filename" : "icon-1024.webp",
-      "idiom" : "universal",
-      "platform" : "ios",
-      "size" : "1024x1024"
-    }
-  ],
-  "info" : {
-    "author" : "xcode",
-    "version" : 1
-  }
-}
-EOF
+          SRC_FILE=""
+          if [ -f "icon-source.webp" ]; then
+            SRC_FILE="icon-source.webp"
+          elif [ -f "icon-source.png" ]; then
+            SRC_FILE="icon-source.png"
+          elif [ -f "icon-source.jpg" ]; then
+            SRC_FILE="icon-source.jpg"
+          fi
 
-xcodegen generate --spec project.yml
+          if [ -n "$SRC_FILE" ]; then
+            python3 - "$SRC_FILE" "CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png" << 'PY'
+          import sys, subprocess
+
+          src, dst = sys.argv[1], sys.argv[2]
+          try:
+              from PIL import Image
+              img = Image.open(src).convert("RGBA").resize((1024, 1024), Image.Resampling.LANCZOS)
+              img.save(dst, "PNG")
+          except Exception:
+              tmp_png = "/tmp/icon_raw.png"
+              if src.lower().endswith(".webp"):
+                  subprocess.run(["ffmpeg", "-y", "-i", src, tmp_png], check=True)
+              else:
+                  subprocess.run(["cp", src, tmp_png], check=True)
+              subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", tmp_png, "--out", dst], check=True)
+          PY
+          else
+            python3 - << 'PY'
+          import struct, zlib
+
+          w, h = 1024, 1024
+          row = bytes([30, 41, 59, 255]) * w
+          raw = b"".join(b"\x00" + row for _ in range(h))
+
+          def chunk(tag, data):
+              return (
+                  struct.pack(">I", len(data))
+                  + tag
+                  + data
+                  + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+              )
+
+          png = (
+              b"\x89PNG\r\n\x1a\n"
+              + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0))
+              + chunk(b"IDAT", zlib.compress(raw, level=1))
+              + chunk(b"IEND", b"")
+          )
+          with open("CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png", "wb") as f:
+              f.write(png)
+          PY
+          fi
+
+          cat << 'EOF' > CallBlocker/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images" : [
+              {
+                "filename" : "icon-1024.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
