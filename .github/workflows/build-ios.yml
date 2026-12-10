@@ -16,6 +16,30 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Prepare AppIcon Asset Catalog
+        run: |
+          set -e
+          mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
+          cp icon-source.png CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          sips -z 1024 1024 CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
+          cat << 'EOF' > CallBlocker/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images" : [
+              {
+                "filename" : "icon-1024.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+
       - name: Generate Xcode Project
         run: |
           set -e
@@ -53,6 +77,30 @@ jobs:
 
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      - name: Prepare AppIcon Asset Catalog
+        run: |
+          set -e
+          mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
+          cp icon-source.png CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          sips -z 1024 1024 CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+
+          cat << 'EOF' > CallBlocker/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images" : [
+              {
+                "filename" : "icon-1024.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
 
       - name: Generate Xcode Project
         run: |
