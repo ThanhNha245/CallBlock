@@ -2,38 +2,15 @@
         run: |
           set -e
           mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
-
-          SRC_FILE=""
-          if [ -f "icon-source.webp" ]; then
-            SRC_FILE="icon-source.webp"
-          elif [ -f "icon-source.png" ]; then
-            SRC_FILE="icon-source.png"
-          elif [ -f "icon-source.jpg" ]; then
-            SRC_FILE="icon-source.jpg"
-          fi
-
-          if [ -n "$SRC_FILE" ]; then
-            python3 - "$SRC_FILE" "CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png" << 'PY'
-          import sys, subprocess
-
-          src, dst = sys.argv[1], sys.argv[2]
-          try:
-              from PIL import Image
-              img = Image.open(src).convert("RGBA").resize((1024, 1024), Image.Resampling.LANCZOS)
-              img.save(dst, "PNG")
-          except Exception:
-              tmp_png = "/tmp/icon_raw.png"
-              if src.lower().endswith(".webp"):
-                  subprocess.run(["ffmpeg", "-y", "-i", src, tmp_png], check=True)
-              else:
-                  subprocess.run(["cp", src, tmp_png], check=True)
-              subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", tmp_png, "--out", dst], check=True)
-          PY
+          if [ -f "icon-source.png" ]; then
+            cp icon-source.png CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+            sips -z 1024 1024 CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
           else
             python3 - << 'PY'
           import struct, zlib
 
           w, h = 1024, 1024
+          # Màu xanh đậm #1E293B
           row = bytes([30, 41, 59, 255]) * w
           raw = b"".join(b"\x00" + row for _ in range(h))
 
