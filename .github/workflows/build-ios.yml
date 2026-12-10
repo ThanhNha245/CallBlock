@@ -22,8 +22,8 @@ jobs:
           mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
 
           SRC_FILE=""
-          if [ -f "icon-source.png" ]; then
-            SRC_FILE="icon-source.png"
+          if [ -f "icon-source.webp" ]; then
+            SRC_FILE="icon-source.webp"
           elif [ -f "icon-source.png" ]; then
             SRC_FILE="icon-source.png"
           elif [ -f "icon-source.jpg" ]; then
@@ -31,22 +31,54 @@ jobs:
           fi
 
           if [ -n "$SRC_FILE" ]; then
-            python3 - "$SRC_FILE" "CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png" << 'PY'
-          import sys, subprocess
+            swift - "$SRC_FILE" "CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png" << 'SWIFT'
+          import AppKit
+          import Foundation
 
-          src, dst = sys.argv[1], sys.argv[2]
-          try:
-              from PIL import Image
-              img = Image.open(src).convert("RGBA").resize((1024, 1024), Image.Resampling.LANCZOS)
-              img.save(dst, "PNG")
-          except Exception:
-              tmp_png = "/tmp/icon_raw.png"
-              if src.lower().endswith(".png"):
-                  subprocess.run(["ffmpeg", "-y", "-i", src, tmp_png], check=True)
-              else:
-                  subprocess.run(["cp", src, tmp_png], check=True)
-              subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", tmp_png, "--out", dst], check=True)
-          PY
+          let args = CommandLine.arguments
+          guard args.count >= 3 else { exit(1) }
+          let srcPath = args[1]
+          let dstPath = args[2]
+
+          let srcURL = URL(fileURLWithPath: srcPath)
+          guard let image = NSImage(contentsOf: srcURL) else {
+              fputs("Failed to load image at \(srcPath)\n", stderr)
+              exit(1)
+          }
+
+          let targetSize = NSSize(width: 1024, height: 1024)
+          let rep = NSBitmapImageRep(
+              bitmapDataPlanes: nil,
+              pixelsWide: 1024,
+              pixelsHigh: 1024,
+              bitsPerSample: 8,
+              samplesPerPixel: 4,
+              hasAlpha: true,
+              isPlanar: false,
+              colorSpaceName: .deviceRGB,
+              bytesPerRow: 0,
+              bitsPerPixel: 0
+          )!
+
+          NSGraphicsContext.saveGraphicsState()
+          let ctx = NSGraphicsContext(bitmapImageRep: rep)!
+          NSGraphicsContext.current = ctx
+          ctx.imageInterpolation = .high
+          image.draw(
+              in: NSRect(origin: .zero, size: targetSize),
+              from: NSRect(origin: .zero, size: image.size),
+              operation: .copy,
+              fraction: 1.0
+          )
+          ctx.flushGraphics()
+          NSGraphicsContext.restoreGraphicsState()
+
+          guard let pngData = rep.representation(using: .png, properties: [:]) else {
+              fputs("Failed to encode PNG\n", stderr)
+              exit(1)
+          }
+          try pngData.write(to: URL(fileURLWithPath: dstPath))
+          SWIFT
           else
             python3 - << 'PY'
           import struct, zlib
@@ -135,8 +167,8 @@ jobs:
           mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
 
           SRC_FILE=""
-          if [ -f "icon-source.png" ]; then
-            SRC_FILE="icon-source.png"
+          if [ -f "icon-source.webp" ]; then
+            SRC_FILE="icon-source.webp"
           elif [ -f "icon-source.png" ]; then
             SRC_FILE="icon-source.png"
           elif [ -f "icon-source.jpg" ]; then
@@ -144,22 +176,54 @@ jobs:
           fi
 
           if [ -n "$SRC_FILE" ]; then
-            python3 - "$SRC_FILE" "CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png" << 'PY'
-          import sys, subprocess
+            swift - "$SRC_FILE" "CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png" << 'SWIFT'
+          import AppKit
+          import Foundation
 
-          src, dst = sys.argv[1], sys.argv[2]
-          try:
-              from PIL import Image
-              img = Image.open(src).convert("RGBA").resize((1024, 1024), Image.Resampling.LANCZOS)
-              img.save(dst, "PNG")
-          except Exception:
-              tmp_png = "/tmp/icon_raw.png"
-              if src.lower().endswith(".png"):
-                  subprocess.run(["ffmpeg", "-y", "-i", src, tmp_png], check=True)
-              else:
-                  subprocess.run(["cp", src, tmp_png], check=True)
-              subprocess.run(["sips", "-s", "format", "png", "-z", "1024", "1024", tmp_png, "--out", dst], check=True)
-          PY
+          let args = CommandLine.arguments
+          guard args.count >= 3 else { exit(1) }
+          let srcPath = args[1]
+          let dstPath = args[2]
+
+          let srcURL = URL(fileURLWithPath: srcPath)
+          guard let image = NSImage(contentsOf: srcURL) else {
+              fputs("Failed to load image at \(srcPath)\n", stderr)
+              exit(1)
+          }
+
+          let targetSize = NSSize(width: 1024, height: 1024)
+          let rep = NSBitmapImageRep(
+              bitmapDataPlanes: nil,
+              pixelsWide: 1024,
+              pixelsHigh: 1024,
+              bitsPerSample: 8,
+              samplesPerPixel: 4,
+              hasAlpha: true,
+              isPlanar: false,
+              colorSpaceName: .deviceRGB,
+              bytesPerRow: 0,
+              bitsPerPixel: 0
+          )!
+
+          NSGraphicsContext.saveGraphicsState()
+          let ctx = NSGraphicsContext(bitmapImageRep: rep)!
+          NSGraphicsContext.current = ctx
+          ctx.imageInterpolation = .high
+          image.draw(
+              in: NSRect(origin: .zero, size: targetSize),
+              from: NSRect(origin: .zero, size: image.size),
+              operation: .copy,
+              fraction: 1.0
+          )
+          ctx.flushGraphics()
+          NSGraphicsContext.restoreGraphicsState()
+
+          guard let pngData = rep.representation(using: .png, properties: [:]) else {
+              fputs("Failed to encode PNG\n", stderr)
+              exit(1)
+          }
+          try pngData.write(to: URL(fileURLWithPath: dstPath))
+          SWIFT
           else
             python3 - << 'PY'
           import struct, zlib
