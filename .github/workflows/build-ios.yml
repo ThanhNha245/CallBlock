@@ -43,3 +43,44 @@ jobs:
         with:
           name: CallBlocker-ipa
           path: CallBlocker.ipa
+
+  screenshot-simulator:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: |
+          set -e
+          xcodegen generate --spec project.yml
+
+      - name: Build and Capture Simulator Screenshot
+        run: |
+          set -e
+          SIM_DEVICE="iPhone 16"
+          xcodebuild -project CallBlocker.xcodeproj \
+            -scheme CallBlocker \
+            -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,name=${SIM_DEVICE}" \
+            -derivedDataPath build-sim \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+          xcrun simctl boot "${SIM_DEVICE}" || true
+          xcrun simctl bootstatus "${SIM_DEVICE}" -b
+          APP_PATH=$(find build-sim/Build/Products -name "CallBlocker.app" -type d | head -n 1)
+          xcrun simctl install booted "${APP_PATH}"
+          xcrun simctl launch booted com.jixi.callblocker
+          sleep 2
+          xcrun simctl io booted screenshot screenshot.png
+
+      - name: Upload Simulator Screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulator-screenshot
+          path: screenshot.png
