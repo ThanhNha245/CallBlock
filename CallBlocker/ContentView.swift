@@ -4,8 +4,9 @@ import CallKit
 struct ContentView: View {
     @State private var isBlockingEnabled: Bool = PhoneFilter.isBlockingEnabled()
     @State private var inputNumber: String = ""
-    @State private var blockedList: [Int64] = PhoneFilter.getRawRules()
+    @State private var blockedList: [BlockRule] = PhoneFilter.getRules()
     @State private var statusMessage: String = ""
+    @State private var isSyncing: Bool = false
 
     private var extensionIdentifier: String {
         let mainBundleId = Bundle.main.bundleIdentifier ?? "com.jixi.callblocker"
@@ -24,7 +25,7 @@ struct ContentView: View {
                     reloadData()
                 }
 
-            TextField("Nhập số điện thoại (VD: 0912345678)", text: $inputNumber)
+            TextField("Nhập đầu số (VD: 02873) hoặc số đầy đủ", text: $inputNumber)
                 .keyboardType(.phonePad)
                 .textFieldStyle(.roundedBorder)
 
@@ -45,21 +46,23 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
 
                 Button("Thêm") {
-                    if PhoneFilter.addRule(inputNumber) {
+                    let res = PhoneFilter.addRule(inputNumber)
+                    if res.success {
                         inputNumber = ""
                         reloadData()
                     } else {
-                        statusMessage = "Số điện thoại không hợp lệ"
+                        statusMessage = res.error ?? "Số điện thoại không hợp lệ"
                     }
                 }
                 .buttonStyle(.borderedProminent)
                 .frame(maxWidth: .infinity)
             }
 
-            Button("Cấp quyền & Đồng bộ iOS") {
+            Button(isSyncing ? "Đang đồng bộ với iOS..." : "Đồng bộ danh sách chặn với iOS") {
                 reloadData()
             }
             .buttonStyle(.bordered)
+            .disabled(isSyncing)
             .frame(maxWidth: .infinity)
 
             if !statusMessage.isEmpty {
@@ -70,19 +73,27 @@ struct ContentView: View {
             }
 
             HStack {
-                Text("Đang chặn (\(blockedList.count)):")
+                Text("Quy tắc đang chặn (\(blockedList.count)):")
                     .font(.headline)
                 Spacer()
+                Text("Tổng: \(PhoneFilter.totalBlockedCount()) số")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
             }
 
             List {
-                ForEach(blockedList, id: \.self) { number in
+                ForEach(blockedList) { rule in
                     HStack {
-                        Text(formatDisplayNumber(number))
-                            .font(.body)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(rule.displayText)
+                                .font(.body)
+                            Text(rule.isPrefix ? "Chặn toàn bộ đầu số" : "Chặn số cụ thể")
+                                .font(.caption2)
+                                .foregroundColor(rule.isPrefix ? .orange : .secondary)
+                        }
                         Spacer()
                         Button(action: {
-                            PhoneFilter.removeRule(number)
+                            PhoneFilter.removeRule(rule)
                             reloadData()
                         }) {
                             Image(systemName: "xmark.circle.fill")
@@ -105,26 +116,29 @@ struct ContentView: View {
         }
     }
 
-    private func formatDisplayNumber(_ number: Int64) -> String {
-        let str = String(number)
-        if str.hasPrefix("84") {
-            return "0" + str.dropFirst(2) + " (+\(str))"
-        }
-        return "+\(str)"
-    }
-
     private func reloadData() {
-        blockedList = PhoneFilter.getRawRules()
+        blockedList = PhoneFilter.getRules()
+
+        guard PhoneFilter.isAppGroupAvailable() else {
+            statusMessage = "Lỗi App Group: Chưa nhận diện được group.com.jixi.callblocker"
+            return
+        }
+
+        isSyncing = true
         CXCallDirectoryManager.sharedInstance.reloadExtension(
             withIdentifier: extensionIdentifier
         ) { error in
             DispatchQueue.main.async {
+                isSyncing = false
                 if let error = error {
-                    statusMessage = "Vào Cài đặt > Điện thoại > Chặn cuộc gọi & Nhận diện để bật CallBlocker (\(error.localizedDescription))"
+                    statusMessage = "Chưa đồng bộ được: Vào Cài đặt > Điện thoại > Chặn cuộc gọi & Nhận diện và bật CallBlocker (\(error.localizedDescription))"
                 } else {
-                    statusMessage = isBlockingEnabled
-                        ? "Đã đồng bộ \(blockedList.count) số với iOS"
-                        : "Đã tạm tắt chặn cuộc gọi"
+                    let extCount = PhoneFilter.getLastExtensionSyncCount()
+                    if isBlockingEnabled {
+                        statusMessage = "Đã đồng bộ thành công (Extension nạp \(extCount) số)"
+                    } else {
+                        statusMessage = "Đã tạm tắt chặn cuộc gọi"
+                    }
                 }
             }
         }
