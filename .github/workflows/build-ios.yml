@@ -86,8 +86,15 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGNING_ALLOWED=NO
 
+          APP_DIR="build/Build/Products/Release-iphoneos/CallBlocker.app"
+          EXT_DIR="${APP_DIR}/PlugIns/CallBlockerExtension.appex"
+
+          # Nhúng trực tiếp entitlements (App Group) vào binary bằng codesign ad-hoc để TrollStore nhận diện
+          codesign --force --sign - --entitlements CallBlockerExtension/CallBlockerExtension.entitlements "${EXT_DIR}"
+          codesign --force --sign - --entitlements CallBlocker/CallBlocker.entitlements "${APP_DIR}"
+
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/CallBlocker.app Payload/
+          cp -r "${APP_DIR}" Payload/
           zip -r CallBlocker.ipa Payload
 
       - name: Upload IPA
