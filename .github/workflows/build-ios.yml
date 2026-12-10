@@ -77,6 +77,23 @@ jobs:
       - name: Build Unsigned IPA
         run: |
           set -e
+          mkdir -p CallBlocker CallBlockerExtension
+
+          cat << 'EOF' > CallBlocker/CallBlocker.entitlements
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>com.apple.security.application-groups</key>
+            <array>
+              <string>group.com.jixi.callblocker</string>
+            </array>
+          </dict>
+          </plist>
+          EOF
+
+          cp CallBlocker/CallBlocker.entitlements CallBlockerExtension/CallBlockerExtension.entitlements
+
           xcodebuild -project CallBlocker.xcodeproj \
             -scheme CallBlocker \
             -configuration Release \
@@ -89,7 +106,6 @@ jobs:
           APP_DIR="build/Build/Products/Release-iphoneos/CallBlocker.app"
           EXT_DIR="${APP_DIR}/PlugIns/CallBlockerExtension.appex"
 
-          # Nhúng trực tiếp entitlements (App Group) vào binary bằng codesign ad-hoc để TrollStore nhận diện
           codesign --force --sign - --entitlements CallBlockerExtension/CallBlockerExtension.entitlements "${EXT_DIR}"
           codesign --force --sign - --entitlements CallBlocker/CallBlocker.entitlements "${APP_DIR}"
 
