@@ -1,13 +1,13 @@
 set -e
 mkdir -p CallBlocker/Assets.xcassets/AppIcon.appiconset
-cp icon-source.png CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
-sips -z 1024 1024 CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+cp icon-source.png CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.webp
+sips -z 1024 1024 CallBlocker/Assets.xcassets/AppIcon.appiconset/icon-1024.webp
 
 cat << 'EOF' > CallBlocker/Assets.xcassets/AppIcon.appiconset/Contents.json
 {
   "images" : [
     {
-      "filename" : "icon-1024.png",
+      "filename" : "icon-1024.webp",
       "idiom" : "universal",
       "platform" : "ios",
       "size" : "1024x1024"
