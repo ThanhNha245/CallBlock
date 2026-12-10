@@ -13,8 +13,20 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: |
+          set -e
+          pwd
+          ls -la
+          xcodegen generate --spec project.yml
+          xcodebuild -list -project CallBlocker.xcodeproj
+
       - name: Build Unsigned IPA
         run: |
+          set -e
           xcodebuild -project CallBlocker.xcodeproj \
             -scheme CallBlocker \
             -configuration Release \
